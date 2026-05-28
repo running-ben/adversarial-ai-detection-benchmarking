@@ -1,0 +1,37 @@
+﻿# Model checkpoints (large)
+detectors/checkpoints/
+
+# Large output JSON files (~400MB)
+attacks/output/
+
+# Datasets (large .jsonl files)
+attacks/datasets/
+datasets/
+
+# Python cache
+__pycache__/
+*.pyc
+*.pyo
+.metadata/
+
+# IDE
+.vscode/
+
+# Media files (large)
+audio/
+*.mp4
+*.mp3
+
+# Large presentation
+*.pptx
+
+# Office temp files
+~$*
+
+# Sensitive / local config
+mcporter.json
+*.env
+
+# OS files
+.DS_Store
+Thumbs.db
