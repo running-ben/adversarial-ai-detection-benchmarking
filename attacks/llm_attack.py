@@ -32,7 +32,7 @@ if sys.platform == 'win32':
 # ============================================================
 SCRIPT_DIR = Path(__file__).parent
 DATA_DIR = SCRIPT_DIR / 'datasets' / 'HC3-Chinese'
-SUBSETS = ['open_qa', 'baike', 'finance', 'law', 'medicine',
+SUBSETS = ['open_qa', 'baike', 'finance', 'law', 'medicine', 'test',
            'nlpcc_dbqa', 'psychology']
 
 # ============================================================

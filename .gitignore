@@ -1,4 +1,4 @@
-﻿# Model checkpoints (large)
+# Model checkpoints (large)
 detectors/checkpoints/
 
 # Large output JSON files (~400MB)
@@ -35,3 +35,21 @@ mcporter.json
 # OS files
 .DS_Store
 Thumbs.db
+
+# Local cleanup and archives
+_deprecated/
+_supplementary_materials/
+
+# Evaluation results (not code)
+eval_results_binoculars/
+eval_results_combined/
+eval_results_gptzero/
+eval_results_roberta/
+eval_results_*/
+splits/
+attacks/unified_test/
+
+# Old paper figures and docs
+paper_figures/
+defense_experiments/
+*.docx

@@ -24,8 +24,8 @@ from typing import List, Dict, Tuple
 # ============================================================
 SCRIPT_DIR = Path(__file__).parent
 DATA_DIR = SCRIPT_DIR / 'datasets' / 'HC3-Chinese'
-SUBSETS = ['open_qa', 'baike', 'finance', 'law', 'medicine',
-           'nlpcc_dbqa', 'psychology']
+SUBSETS = ['open_qa', 'baike', 'finance', 'law', 'medicine', 'test',
+           'nlpcc_dbqa', 'psychology', 'unified']
 
 SIMILAR_MAP_PATH = SCRIPT_DIR / 'similar_mapping.json'
 if not SIMILAR_MAP_PATH.exists():

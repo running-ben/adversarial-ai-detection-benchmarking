@@ -112,12 +112,14 @@ class GPTZeroQwen:
             device_map={"": device},
             trust_remote_code=True,
             torch_dtype=torch_dtype,
+            local_files_only=True,
             token=os.environ.get("HF_TOKEN", None))
         self.model.eval()
 
         self.tokenizer = AutoTokenizer.from_pretrained(
             model_name_or_path,
-            trust_remote_code=True)
+            trust_remote_code=True,
+            local_files_only=True)
         if not self.tokenizer.pad_token:
             self.tokenizer.pad_token = self.tokenizer.eos_token
 

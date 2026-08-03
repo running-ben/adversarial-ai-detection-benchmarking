@@ -18,6 +18,14 @@ import os
 import sys
 import json
 import argparse
+import gc
+import numpy as np
+
+# Mock transformers_stream_generator (not compatible with current transformers)
+import types
+_mock_tsg = types.ModuleType("transformers_stream_generator")
+_mock_tsg.init_stream_support = lambda: None
+sys.modules["transformers_stream_generator"] = _mock_tsg
 import warnings
 from pathlib import Path
 from dataclasses import dataclass, asdict
@@ -170,7 +178,7 @@ class DetectorWrapper:
         from torch.utils.data import DataLoader, TensorDataset
         
         self._model.eval()
-        batch_size = 64 if self.device != "cpu" else 16
+        batch_size = 16 if self.device != "cpu" else 8
         
         # Tokenize with dynamic padding (faster than max_length)
         encodings = self._tokenizer(
@@ -197,31 +205,42 @@ class DetectorWrapper:
         return scores, preds
     
     def _detect_gptzero(self, texts: List[str]) -> Tuple[List[float], List[int]]:
-        """GPTZero with progress output."""
+        """GPTZero with progress output + NaN guard."""
         raw_scores = []
         n = len(texts)
+        nan_count = 0
         for i, text in enumerate(texts):
-            raw_scores.append(self._model.compute_score(text))
+            s = self._model.compute_score(text)
+            if not np.isfinite(s):
+                # Fallback for zero-width chars / empty text that break perplexity
+                s = 2.0  # neutral score, near threshold (1.9)
+                nan_count += 1
+            raw_scores.append(s)
             if (i + 1) % 50 == 0:
                 print(f"    GPTZero: {i+1}/{n}", flush=True)
+        if nan_count:
+            print(f"    GPTZero: {nan_count} NaN→fallback", flush=True)
         scores = [-s for s in raw_scores]
         preds = [1 if s < self.threshold else 0 for s in raw_scores]
         return scores, preds
     
     def _detect_binoculars(self, texts: List[str]) -> Tuple[List[float], List[int]]:
-        """Binoculars with progress output."""
-        raw_scores = []
-        n = len(texts)
-        # Process in chunks to show progress
-        chunk_size = 100
-        for start in range(0, n, chunk_size):
-            end = min(start + chunk_size, n)
-            chunk = texts[start:end]
-            chunk_scores = self._model.compute_score(chunk)
-            raw_scores.extend(chunk_scores)
-            print(f"    Binoculars: {end}/{n}", flush=True)
-        scores = [-s for s in raw_scores]
+        """Binoculars: observer all→CPU, performer all→score, O(1) model loads."""
+        raw_scores = self._model.compute_score_batched(texts, sub_batch_size=100)
+        print(f"    Binoculars: done ({len(raw_scores)} texts)", flush=True)
+        # RAW CE ratios: AI≈0.85, Human≈1.03 (lower=AI). Threshold calibrated in positive space.
+        # NaN guard (char_high zero-width chars can break CE computation)
+        nan_count = 0
+        for i in range(len(raw_scores)):
+            if not np.isfinite(raw_scores[i]):
+                raw_scores[i] = self.threshold  # neutral, at boundary
+                nan_count += 1
+        if nan_count:
+            print(f"    Binoculars: {nan_count} NaN→threshold fallback", flush=True)
+        # Preds: use raw scores (s < threshold → AI)
         preds = [1 if s < self.threshold else 0 for s in raw_scores]
+        # ROC: negate so higher=AI (roc_auc_score expects positive class = higher score)
+        scores = [-s for s in raw_scores]
         return scores, preds
     
     def get_name(self) -> str:
@@ -348,6 +367,23 @@ class Visualizer:
         """ROC curves comparison."""
         fig, ax = plt.subplots(figsize=(7, 7))
         
+        orig = np.array(orig, dtype=np.float64)
+        adv = np.array(adv, dtype=np.float64)
+        labels = np.array(labels, dtype=np.int32)
+        
+        # Mask out NaN samples
+        mask = ~(np.isnan(orig) | np.isnan(adv))
+        if not mask.all():
+            print(f"    [plot_roc] Dropped {(~mask).sum()} NaN samples", flush=True)
+            orig = orig[mask]
+            adv = adv[mask]
+            labels = labels[mask]
+        
+        if len(orig) < 2:
+            print("    [plot_roc] Too few samples, skipping", flush=True)
+            plt.close(fig)
+            return
+        
         fpr_o, tpr_o, _ = roc_curve(labels, orig)
         fpr_a, tpr_a, _ = roc_curve(labels, adv)
         
@@ -467,23 +503,11 @@ class AdversarialEvaluator:
         print(f"  Evaluating: {n_samples} (human={n_human}, AI={n_ai})")
         print(f"  Attack: {attack_type} / {level}")
         
-        # Detect in sub-batches to avoid OOM on large datasets
-        sub_batch = 200
-        all_orig_scores, all_orig_preds = [], []
-        all_adv_scores, all_adv_preds = [], []
-        
-        for start in range(0, n_samples, sub_batch):
-            end = min(start + sub_batch, n_samples)
-            print(f"  Detecting batch {start}-{end}/{n_samples}...")
-            os_scores, os_preds = self.detector.detect_batch(original_texts[start:end])
-            as_scores, as_preds = self.detector.detect_batch(adversarial_texts[start:end])
-            all_orig_scores.extend(os_scores)
-            all_orig_preds.extend(os_preds)
-            all_adv_scores.extend(as_scores)
-            all_adv_preds.extend(as_preds)
-        
-        orig_scores, orig_preds = all_orig_scores, all_orig_preds
-        adv_scores, adv_preds = all_adv_scores, all_adv_preds
+        # Detect all at once (each detector handles batching/OOM internally)
+        print(f"  Detecting original {n_samples} texts...")
+        orig_scores, orig_preds = self.detector.detect_batch(original_texts)
+        print(f"  Detecting adversarial {n_samples} texts...")
+        adv_scores, adv_preds = self.detector.detect_batch(adversarial_texts)
         
         # Compute metrics
         orig_metrics = compute_metrics(labels, orig_scores, orig_preds)

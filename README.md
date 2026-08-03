@@ -1,48 +1,45 @@
-﻿# Benchmarking Trustworthy AI Detection on Multilingual Text
+# Benchmarking Adversarial Robustness of AI Text Detection on Chinese
 
- Benchmarking adversarial robustness of AI-generated text detectors (RoBERTa, GPTZero, Binoculars) against four-layer attacks (character / word / sentence / LLM paraphrase) on Chinese text.
+Code release for the paper *Benchmarking Adversarial Robustness of AI Text Detection on Chinese* (LNCS format).
+
+Three detectors (RoBERTa fine-tuned on HC3-Chinese, Qwen-NLL CE baseline, and Binoculars) are evaluated against four layers of adversarial attacks (character / word / sentence / LLM paraphrasing) on a question-aware Chinese text dataset.
 
 ## Key Findings
 
-| Attack | RoBERTa | GPTZero | Binoculars |
-|--------|:-------:|:-------:|:----------:|
-| Character | <2% ASR | 19–41% ASR | **47–63% ASR**  |
-| Word | <2% ASR | 13–25% ASR | 13–33% ASR |
-| Sentence | <2% ASR | 5–10% ASR | 22–30% ASR |
-| LLM | **51–100% ASR**  | 53–66% ASR | 16–26% ASR |
+| Attack Layer | RoBERTa | Qwen-NLL | Binoculars |
+|-------------|:-------:|:--------:|:----------:|
+| Character   |  0.2–0.3% | 11.3–26.0% | 12.4–22.4% |
+| Word        |  0.4–1.6% |  7.7–13.8% |  4.0–8.2%  |
+| Sentence    |  1.5–1.9% |  7.3–11.0% |  8.1–9.8%  |
+| LLM (H / S / D) | 38.2% / 97.0% / 50.1% | 48.4% / 37.8% / 32.3% | 5.0% / 1.9% / 16.4% |
 
-- **RoBERTa**: immune to surface attacks but fully collapses under LLM paraphrase
-- **Binoculars**: vulnerable to character-level perturbation but relatively robust against LLM rewrites
-- **Complementary weaknesses** suggest ensemble detection as a practical defense
+*ASR (Attack Success Rate) shown. LLM attacks: H = Humanization, S = Stylistic Perturbation, D = Distribution Attack.*
 
-## Defenses Explored
+- **RoBERTa**: nearly immune to surface perturbations but collapses under LLM paraphrasing
+- **Binoculars**: most vulnerable at character level, but most robust against LLM rewrites
+- **Qwen-NLL**: moderately vulnerable across all layers
+- **Complementary weaknesses** motivate ensemble detection
 
-| Strategy | Char | Word | Sentence | LLM |
-|----------|:----:|:----:|:--------:|:---:|
-| Input sanitization (ZWC) | -23% ASR | — | — | — |
-| Confidence shift monitor | 75.6% alert | 32.6% | 55.0% | 37.8% |
-| SDP semantic consistency | **ASR 0.9%** | **ASR 1.9%** | **ASR 2.7%** | ASR 14.4% |
+For detailed experimental setup, baselines, ablation study, and defenses, see the paper.
 
 ## Structure
 
 ```
-attacks/       — 4-layer attack scripts (char/word/sentence/llm) + evaluator
-detectors/     — RoBERTa, GPTZero, Binoculars detection modules
-paper_figures/ — Visualization plots (ASR heatmap, radar, bar charts)
+attacks/       — Four-layer attack framework (character / word / sentence / LLM)
+detectors/     — Detection modules (RoBERTa, Qwen-NLL, Binoculars)
 ```
 
-## Papers
+## Data
 
-- `Benchmarking_Trustworthy_AI_Detection_on_Multilingual_Text.pdf`
-- `adversarial_detection_paper_v2.docx` (with confidence shift analysis)
-- See `defense_experiments/` for supplementary results
+The question-aware dataset was derived from HC3-Chinese (Guo et al., 2023) with strict question-level splits (70/15/15) to prevent cross-split leakage. Data preparation and evaluation scripts are in `splits/`.
 
 ## Citation
 
 ```bibtex
-@article{zhou2026benchmarking,
-  title={Benchmarking Trustworthy AI Detection on Multilingual Text},
+@inproceedings{zhou2026benchmarking,
+  title={Benchmarking Adversarial Robustness of AI Text Detection on Chinese},
   author={Zhou, Zhenglin},
+  booktitle={Proceedings of the ...},
   year={2026}
 }
 ```

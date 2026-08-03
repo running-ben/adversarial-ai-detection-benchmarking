@@ -34,8 +34,8 @@ if sys.platform == 'win32':
 # ============================================================
 SCRIPT_DIR = Path(__file__).parent
 DATA_DIR = SCRIPT_DIR / 'datasets' / 'HC3-Chinese'
-SUBSETS = ['open_qa', 'baike', 'finance', 'law', 'medicine',
-           'nlpcc_dbqa', 'psychology']
+SUBSETS = ['open_qa', 'baike', 'finance', 'law', 'medicine', 'test',
+           'nlpcc_dbqa', 'psychology', 'unified']
 
 # ============================================================
 # 攻击强度预设
@@ -190,9 +190,10 @@ def get_bert_scorer():
     global _bert_scorer
     if _bert_scorer is None:
         try:
-            from bert_score import score as bert_score_func
-            _bert_scorer = bert_score_func
-            print("[INFO] BERT-score 已加载")
+            from bert_score import BERTScorer
+            _bert_scorer = BERTScorer(lang="zh", model_type="bert-base-chinese", 
+                                       num_layers=9, idf=False)
+            print("[INFO] BERT-score BERTScorer 已缓存")
         except ImportError:
             print("[ERROR] bert-score 未安装：pip install bert-score")
             return None
@@ -204,7 +205,7 @@ def bert_score_similarity(refs: List[str], hyps: List[str], lang: str = "zh") ->
     if scorer is None:
         return [[char_overlap(refs[i], hyps[i])] for i in range(len(hyps))]
     try:
-        P, R, F1 = scorer(hyps, refs, lang=lang, verbose=False)
+        P, R, F1 = scorer.score(hyps, refs)
         scores = F1.tolist()
         return [[s] for s in scores]
     except Exception:
@@ -963,9 +964,7 @@ def generate_paraphrases(sentence: str, top_k: int = 3, min_score: float = 0.30,
             ("目的结果换序",     rule_so_that),
             ("无论条件换序",     rule_no_change_when),
         ]
-        # 过滤：只取在当前 rules_to_apply 中实际包含的规则
         # use all pattern rules directly, no filtering needed
-        pattern_rules = [(n, fn) for n, fn in pattern_rules if n in applied_names]
 
         for rule_name, rule_fn in pattern_rules:
             try:

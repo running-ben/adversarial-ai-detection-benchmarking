@@ -94,7 +94,7 @@ class BertScoreEvaluator:
     def __init__(self, lang='zh'):
         if BERTScorer is None:
             raise ImportError("bert-score not installed")
-        self.scorer = BERTScorer(lang=lang, rescale_with_baseline=True)
+        self.scorer = BERTScorer(lang=lang, model_type="bert-base-chinese", rescale_with_baseline=False)
         print("[BERTScore] evaluator initialized")
 
     @classmethod
@@ -259,9 +259,6 @@ def synonym_attack(
         except Exception as e:
             failed_sentences += 1
             continue
-        finally:
-            # free references to help GC
-            del cand_texts
 
         # select top (one replacement per position)
         candidates.sort(key=lambda x: x['score'], reverse=True)
@@ -334,8 +331,8 @@ RETRY_REPLACE_PROB = 1.0                  # 兜底概率
 # ── 数据加载 ─────────────────────────────────────────────────────────────
 HC3_DIR = os.path.join(os.path.dirname(os.path.abspath(__file__)),
                        'datasets', 'HC3-Chinese')
-SUBSETS = ['open_qa', 'baike', 'finance', 'law', 'medicine',
-           'nlpcc_dbqa', 'psychology']
+SUBSETS = ['open_qa', 'baike', 'finance', 'law', 'medicine', 'test',
+           'nlpcc_dbqa', 'psychology', 'unified']
 
 
 def _load_jsonl(path: str) -> list:
