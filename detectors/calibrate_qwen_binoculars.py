@@ -37,7 +37,7 @@ try:
 except ImportError as e:
     print(f"[ERROR] Import failed: {e}")
     print("  Run from workspace directory:")
-    print("  cd C:\\\\Users\\\\44758\\\\.qclaw\\\\workspace")
+    print("  cd <workspace_path>")
     print("  python detectors/calibrate_qwen_binoculars.py ...")
     sys.exit(1)
 

@@ -409,7 +409,7 @@ class SentenceLevelAttacker:
 
         try:
             import sys as _sys
-            _workspace = r'C:\Users\44758\.qclaw\workspace'
+            _workspace = r'<workspace_path>'
             if _workspace not in _sys.path:
                 _sys.path.insert(0, _workspace)
 
